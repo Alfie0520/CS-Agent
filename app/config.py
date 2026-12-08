@@ -16,7 +16,9 @@ class Settings(BaseSettings):
     # MiniMax LLM
     minimax_api_key: str = ""
     minimax_base_url: str = "https://api.minimax.chat/v1"
-    minimax_model: str = "MiniMax-Text-01"
+    minimax_model: str = "MiniMax-M3.1-Flash"
+    # 思考档位：low/medium/high/xhigh/max；留空则不传（M4/M3.1-Flash 默认 max）
+    minimax_reasoning_effort: str = "low"
 
     # 语音识别（ASR，阿里云百炼 DashScope 的 OpenAI 兼容接口）
     # 仅在微信客服渠道需要：公众号渠道优先用微信下发的 Recognition 字段，不会走到这里。

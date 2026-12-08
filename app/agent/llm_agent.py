@@ -79,11 +79,18 @@ def _build_pydantic_agent() -> Agent[UserDeps, str]:
     strict_rules = strict_rules_path.read_text(encoding="utf-8") if strict_rules_path.exists() else ""
     system_prompt = f"{base_role}\n\n---\n\n{strict_rules}" if strict_rules else base_role
 
+    extra_body = {}
+    if settings.minimax_reasoning_effort:
+        extra_body["reasoning_effort"] = settings.minimax_reasoning_effort
+
     return Agent(
         model,
         system_prompt=system_prompt,
         deps_type=UserDeps,
-        model_settings=OpenAIModelSettings(parallel_tool_calls=False),
+        model_settings=OpenAIModelSettings(
+            parallel_tool_calls=False,
+            extra_body=extra_body or None,
+        ),
     )
 
 
