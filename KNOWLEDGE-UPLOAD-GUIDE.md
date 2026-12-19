@@ -151,7 +151,11 @@ curl -fsS -G "$CS_AGENT_BASE_URL/api/assets/search" \
 
 ### 3.2 步骤：Excel → JSON → 校验 → 发布
 
-**一条命令搞定（build + validate + publish）：**
+先判断你手里有什么：
+
+**分支 A：你拿到的是一份 Excel 表格**（业务方最常见的交付形式）
+
+一条命令搞定（build + validate + publish）：
 
 ```bash
 ./agent_maintenance/scripts/update_enterprises.sh scripts/enterprise_db/data/2026游学资源表.xlsx
@@ -163,7 +167,7 @@ curl -fsS -G "$CS_AGENT_BASE_URL/api/assets/search" \
 3. 询问是否发布（`--yes` 跳过确认）
 4. `publish_enterprises.sh`：写入服务器运行时数据
 
-**分步执行（更可控）：**
+分步执行（更可控）：
 
 ```bash
 # 1) 从 Excel 生成 JSON
@@ -175,6 +179,32 @@ agent_maintenance/scripts/validate_enterprises.sh app/data/enterprises.json
 # 3) 正式发布
 agent_maintenance/scripts/publish_enterprises.sh app/data/enterprises.json
 ```
+
+**分支 B：你拿到的已经是现成 JSON 文件**（不需要 build，直接从第 2 步开始）
+
+```bash
+# 校验（dry-run，不真正写入）
+agent_maintenance/scripts/validate_enterprises.sh /path/to/你的文件.json
+
+# 正式发布
+agent_maintenance/scripts/publish_enterprises.sh /path/to/你的文件.json
+```
+
+等价 curl（不依赖仓库/脚本，任何机器都能跑，路径指向你本地 JSON 即可）：
+
+```bash
+# 校验（dry_run=true 只看结果不写入）
+curl -fsS -X POST "$CS_AGENT_BASE_URL/api/enterprises/data" \
+  -H "X-API-Key: $CS_AGENT_API_KEY" \
+  -F "dry_run=true" -F "json_file=@/path/to/你的文件.json;type=application/json"
+
+# 正式发布（dry_run=false 真正写入）
+curl -fsS -X POST "$CS_AGENT_BASE_URL/api/enterprises/data" \
+  -H "X-API-Key: $CS_AGENT_API_KEY" \
+  -F "dry_run=false" -F "json_file=@/path/to/你的文件.json;type=application/json"
+```
+
+> 注意：`json_file=@` 后面跟的是**你本地 JSON 文件的真实路径**，不是固定路径。上面的 `app/data/enterprises.json` 只是 build 脚本的默认输出位置。
 
 ### 3.3 企业数据字段校验规则
 
@@ -189,6 +219,37 @@ core_value  knowledge_points  pain_points
 - 顶层是 JSON 数组
 - `id` 必须是唯一整数
 - `themes` 必须是字符串列表
+
+**完整 JSON 样例（顶层是数组，每条是一个企业对象）：**
+
+```json
+[
+  {
+    "id": 1,
+    "city": "西安",
+    "name": "西安比亚迪",
+    "themes": ["智能制造", "数字化转型"],
+    "visit_experience": "参观新能源整车生产线与展厅",
+    "sharing_topics": "精益生产与智能制造实践",
+    "core_value": "对标头部车企的产线管理与数字化",
+    "knowledge_points": "了解整车制造流程、自动化产线",
+    "pain_points": "解决制造业降本增效、产线升级的痛点"
+  },
+  {
+    "id": 2,
+    "city": "深圳",
+    "name": "华为松山湖",
+    "themes": ["ICT", "研发管理"],
+    "visit_experience": "参访研发基地",
+    "sharing_topics": "研发流程与组织管理",
+    "core_value": "学习头部科技企业的研发管理体系",
+    "knowledge_points": "IPD 流程、研发组织设计",
+    "pain_points": "研发效率低、跨部门协同难"
+  }
+]
+```
+
+> 从 Excel build 出来的 `app/data/enterprises.json` 就是这种结构，可直接当样例参考。
 
 ### 3.4 验证企业数据已生效（必做）
 
