@@ -44,6 +44,7 @@ import base64
 import io
 import json
 import logging
+import os
 import shutil
 import sys
 import time
@@ -54,9 +55,13 @@ from PIL import Image
 
 SUPPORTED_SUFFIXES = {".jpg", ".jpeg", ".png", ".gif", ".bmp"}
 MAX_IMAGE_SIZE = 200 * 1024
-REMOTE_API_KEY = "cRgCWNHkfrZt7GE47JQtyE9RDY2Pxo4lAs9DQjuSXUY="
-REMOTE_API_URL = "https://43.129.183.181/api/visit-image"
-REMOTE_ASSETS_URL = "https://43.129.183.181/api/assets/image"
+# 凭据改从环境变量读取，避免硬编码入库。
+#   CS_AGENT_API_KEY      —— 维护 API 的 X-API-Key（对应服务器 .env 的 VISIT_IMAGE_API_KEY）
+#   CS_AGENT_SSH_PASSWORD —— 服务器 SSH 密码（仅 plan 对账拉取 media_index 时用）
+REMOTE_API_KEY = os.environ.get("CS_AGENT_API_KEY", "")
+REMOTE_SSH_PASSWORD = os.environ.get("CS_AGENT_SSH_PASSWORD", "")
+REMOTE_API_URL = os.environ.get("CS_AGENT_API_URL", "https://43.129.183.181/api/visit-image")
+REMOTE_ASSETS_URL = os.environ.get("CS_AGENT_ASSETS_URL", "https://43.129.183.181/api/assets/image")
 
 logging.basicConfig(
     level=logging.INFO,
@@ -172,9 +177,12 @@ def resolve_image_path(relative_path: str) -> Path:
 def _fetch_remote_media_index() -> list[dict]:
     """从服务器拉取 media_index.json。"""
     import paramiko
+    if not REMOTE_SSH_PASSWORD:
+        logger.error("缺少 CS_AGENT_SSH_PASSWORD 环境变量，无法 SSH 拉取 media_index")
+        raise RuntimeError("missing CS_AGENT_SSH_PASSWORD")
     cli = paramiko.SSHClient()
     cli.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    cli.connect("43.129.183.181", username="ubuntu", password="Alfie000301")
+    cli.connect("43.129.183.181", username="ubuntu", password=REMOTE_SSH_PASSWORD)
     sftp = cli.open_sftp()
     try:
         with sftp.open("/data/media_index.json", "r") as f:

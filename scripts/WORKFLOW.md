@@ -24,7 +24,7 @@
 
 - **IP**: `43.129.183.181`
 - **SSH 用户**: `ubuntu`
-- **SSH 密码**: `Alfie000301`
+- **SSH 认证**: 使用 SSH 密钥或环境变量 `CS_AGENT_SSH_PASSWORD`（密码不入库，见 `.env` 交接）
 - **媒体索引文件**: `/data/media_index.json`（服务器上的文件）
 - **API 地址**: `https://43.129.183.181/api/visit-image`
 
@@ -95,7 +95,7 @@ import json
 
 client = paramiko.SSHClient()
 client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-client.connect('43.129.183.181', username='ubuntu', password='Alfie000301')
+client.connect('43.129.183.181', username='ubuntu', password=os.environ['CS_AGENT_SSH_PASSWORD'])
 
 # 获取媒体索引
 stdin, stdout, stderr = client.exec_command('cat /data/media_index.json')
@@ -420,9 +420,9 @@ print({k: v for k, v in Counter(a["asset_id"] for a in items).items() if v > 1})
 ```
 
 ### API Key
-`batch_image_operations.py` 中硬编码了 API Key：
+`batch_image_operations.py` 从环境变量读取 API Key（不再硬编码）：
 ```python
-REMOTE_API_KEY = "cRgCWNHkfrZt7GE47JQtyE9RDY2Pxo4lAs9DQjuSXUY="
+REMOTE_API_KEY = os.environ["CS_AGENT_API_KEY"]  # 对应服务器 .env 的 VISIT_IMAGE_API_KEY
 ```
 用于认证请求到远程 API。
 
@@ -454,5 +454,5 @@ python3 scripts/enterprise_db/build_enterprise_db.py
 
 # SSH 连接服务器
 ssh ubuntu@43.129.183.181
-# 密码: Alfie000301
+# 认证用 SSH 密钥，或 export CS_AGENT_SSH_PASSWORD（见 .env 交接）
 ```
