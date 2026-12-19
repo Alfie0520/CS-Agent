@@ -173,6 +173,64 @@ Agent 只接触 `asset_id`，看不到服务器路径。
 
 ## 6. 三大维护工作流
 
+### 6.0 接手人最小操作路径（无需 GitHub / SSH / 改代码）
+
+> 如果接手人**只做两件事**——上传图片、更新企业探学方案数据，让客服 agent 用上——
+> 那完全不需要 GitHub 账号、不需要 SSH、不需要碰代码。只需一个 API Key。
+
+**一次性前提：拿到 API Key**（交接时通过安全渠道给你，本地保存，不要贴文档/聊天）
+
+```bash
+export CS_AGENT_BASE_URL="https://bgtx.work"
+export CS_AGENT_API_KEY="<交接给你的 VISIT_IMAGE_API_KEY 值>"
+```
+
+**日常两件事（agent 均立即生效，无需重启）：**
+
+① 上传/替换一张方案图
+
+```bash
+agent_maintenance/scripts/upload_image.sh "16陕西" "西安比亚迪（展厅）.png" "./西安比亚迪（展厅）.png"
+# 验证能搜到（count >= 1 才对）
+agent_maintenance/scripts/search_assets.sh "比亚迪" "西安"
+```
+
+> 这一步写的是「本地资产库」（`/api/assets/image`），**客服 agent 发图查的就是它**，所以这一步就够让 agent 用上新图。无需 SSH、无需 GitHub。
+
+② 更新企业探学方案数据
+
+```bash
+./agent_maintenance/scripts/update_enterprises.sh scripts/enterprise_db/data/2026游学资源表.xlsx
+```
+
+> build（Excel→JSON）需要本地装 Python + openpyxl；发布走 curl，无需 SSH。
+
+**底层 curl 直调（不依赖脚本，任何系统都行）：**
+
+```bash
+# 传图
+curl -fsS -X POST "$CS_AGENT_BASE_URL/api/assets/image" \
+  -H "X-API-Key: $CS_AGENT_API_KEY" \
+  -F "category=16陕西" \
+  -F "image_name=西安比亚迪（展厅）.png" \
+  -F "image_file=@./西安比亚迪（展厅）.png;type=image/png"
+
+# 更新企业数据（dry_run 先校验）
+curl -fsS -X POST "$CS_AGENT_BASE_URL/api/enterprises/data" \
+  -H "X-API-Key: $CS_AGENT_API_KEY" \
+  -F "dry_run=true" \
+  -F "json_file=@app/data/enterprises.json;type=application/json"
+```
+
+**两种操作方式对比：**
+
+| 方式 | 现状 | 适用 |
+|---|---|---|
+| 命令行 | 现成脚本 `upload_image.sh` / `update_enterprises.sh`，纯 curl 无 SSH | 技术接手人 |
+| 网页 | 目前仅有 `/admin/menu`（菜单管理页）；图片/企业数据上传**暂无网页** | 需开发一个极简上传页 |
+
+> ⚠️ 若接手人还要更新「公众号侧」微信永久素材（菜单/图文引用的图），才需要额外调 `/api/visit-image`（`batch_image_operations.py` 会同时写微信素材库 + 本地资产库）。仅让 agent 发图，用不到这一步。
+
 ### 6.1 图片上传（上传到哪、怎么传）
 
 **两处都要写，Agent 才能搜到图：** ① 微信永久素材库（`media_index.json`）② 本地资产库（`asset_index.json`）。

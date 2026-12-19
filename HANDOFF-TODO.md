@@ -7,15 +7,26 @@
 
 ## P0 —— 账号与权限转移（缺了接手人寸步难行）
 
-- [ ] **GitHub 仓库** `Alfie0520/CS-Agent`：转移 owner 或把接手人加为 collaborator（含 push 权限）。本地仓库 remote 是 SSH，服务器是 HTTPS，两者都要能访问。
-- [ ] **服务器 SSH**：把 `43.129.183.181` 的访问方式交给接手人（ssh key 或新密码）。
-- [ ] **腾讯云控制台**：交接轻量应用服务器（香港）的控制台登录（用于防火墙、重启、备份）。
-- [ ] **微信公众平台**：交接公众号（AppID `wxada5d3f5…`）管理员权限，接手人需能登录后台、拿到 `WECHAT_APP_SECRET` 并配置服务器 URL/Token。
-- [ ] **企业微信管理后台**：交接 CorpID `wwa9e42bd2be07bea7` 的管理员，及客服自建应用 `CS-Agent`（AgentId 1000007）的 Secret（`KF_SECRET`）。
-- [ ] **MiniMax 开放平台**：交接 API Key（`MINIMAX_API_KEY`）与账户余额。
-- [ ] **阿里云百炼 DashScope**：交接 ASR 的 API Key（`ASR_API_KEY`）。
-- [ ] **飞书群机器人 / 企微群机器人**：交接 `FEISHU_BOT_WEBHOOK_URL`、`WEWORK_BOT_WEBHOOK_URL`（内部通知用）。
-- [ ] **域名 `bgtx.work`**：交接注册商/解析控制台（DNS A 记录指向 `43.129.183.181`）。
+> ⚠️ **重要前提**：如果接手人**只做「上传图片 + 更新企业探学方案」**（见 `HANDOFF-COMPLETE.md` 第 6.0 节），那他**完全不需要** GitHub、不需要 SSH、不需要下面大部分第三方后台账号。真正必须给他的只有一项：**`CS_AGENT_API_KEY`（= 服务器 `.env` 的 `VISIT_IMAGE_API_KEY`）**。
+>
+> 下面按「最小必需」和「可选」分开列。
+
+### 最小必需（接手人只维护图片+数据时）
+
+- [ ] **`CS_AGENT_API_KEY` 交接**：把服务器 `/opt/CS-Agent/.env` 里的 `VISIT_IMAGE_API_KEY` 值，通过安全渠道（密码管理器/加密）交给接手人。这是他传图/改数据的唯一凭据。
+- [ ] **告知 `CS_AGENT_BASE_URL`**：`https://bgtx.work`。
+
+### 可选（接手人需要管服务器/发代码/管第三方后台时才需要）
+
+- [ ] **GitHub 仓库** `Alfie0520/CS-Agent`：转移 owner 或加 collaborator（仅接手人需要改代码时）。
+- [ ] **服务器 SSH**：`43.129.183.181` 的访问方式（仅接手人需要登录服务器/发版时）。
+- [ ] **腾讯云控制台**：轻量应用服务器（香港）控制台（仅需管防火墙/重启/备份时）。
+- [ ] **微信公众平台**：公众号（AppID `wxada5d3f5…`）管理员（仅需配服务器 URL/Token、发图文时）。
+- [ ] **企业微信管理后台**：CorpID `wwa9e42bd2be07bea7` 管理员 + 客服自建应用 Secret（仅需管微信客服渠道时）。
+- [ ] **MiniMax 开放平台**：API Key（仅需管大模型/充值时）。
+- [ ] **阿里云百炼 DashScope**：ASR API Key（仅需管语音识别时）。
+- [ ] **飞书群机器人 / 企微群机器人**：webhook（仅需管内部通知时）。
+- [ ] **域名 `bgtx.work`**：注册商/解析控制台（仅需改 DNS 时）。
 
 ---
 
